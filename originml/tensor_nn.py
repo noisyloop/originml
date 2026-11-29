@@ -42,3 +42,29 @@ class LayerNorm:
 
     def parameters(self):
         return self.weight.parameters()+self.bias.parameters()
+
+class Embedding:
+    def __init__(self, vocab_size, dimensions, rng=None):
+        if type(vocab_size) is not int or type(dimensions) is not int or min(vocab_size, dimensions) < 1:
+            raise ValueError("Invalid embedding dimensions")
+        self.vocab_size, self.dimensions = vocab_size, dimensions
+        self.weight = uniform((vocab_size, dimensions), -0.1, 0.1, rng)
+
+    def __call__(self, ids):
+        def gather(value):
+            if isinstance(value, (list, tuple)):
+                return [gather(v) for v in value]
+            if type(value) is not int or not 0 <= value < self.vocab_size:
+                raise ValueError("Invalid embedding ID")
+            start = value*self.dimensions
+            return self.weight._values[start:start+self.dimensions]
+        return Tensor(gather(ids))
+
+    def parameters(self):
+        return self.weight.parameters()
+
+class PositionalEmbedding(Embedding):
+    def __call__(self, length, offset=0):
+        if type(length) is not int or type(offset) is not int or length < 1 or offset < 0 or offset+length > self.vocab_size:
+            raise ValueError("Invalid position range")
+        return super().__call__(list(range(offset,offset+length)))
