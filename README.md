@@ -6,7 +6,8 @@ A lightweight, modular machine learning framework and local AI engine built from
 
 ## Current features
 
-- Scalar reverse-mode automatic differentiation
+- Scalar and multidimensional tensor reverse-mode automatic differentiation
+- Broadcasting, reshape, transpose, reductions and rank-2 matrix multiplication
 - Neurons, dense layers and multilayer perceptrons
 - Tanh and ReLU activations
 - Mean squared error, SGD and Adam
@@ -24,6 +25,7 @@ cd originml
 python -m examples.basic_training
 python -m examples.xor
 python -m examples.train_checkpoint
+python -m examples.tensor_training
 ```
 
 Optional editable installation (requires setuptools):
@@ -66,11 +68,26 @@ print(restored([1,0])[0].data)
 
 Checkpoints restore model weights into a matching architecture, not optimizer state or random number generator state.
 
+## Tensor engine
+
+```python
+from originml import Tensor
+
+a = Tensor([[1,2],[3,4]])
+b = Tensor([[5],[6]])
+c = a @ b
+c.sum().backward()
+print(c.data)  # [[17.0], [39.0]]
+print(b.grad)  # [[4.0], [6.0]]
+```
+
+Tensors support arbitrary positive-dimensional shapes, integer indexing, broadcasting, elementwise arithmetic, reshape, transpose, ReLU, Tanh, sum and mean. Matrix multiplication currently supports rank-2 inputs only. Tensor parameters can be passed to SGD or Adam via `parameters()`. Reshape and indexing share scalar nodes. For non-scalar backward passes, supply an explicit gradient of matching shape.
+
 ## Project structure
 
 ```text
 originml/
-  core/        Scalar arithmetic and autograd
+  core/        Scalar and tensor arithmetic and autograd
   nn.py        Neural networks
   loss.py      Loss functions
   optim.py     Optimizers
@@ -92,7 +109,7 @@ python -m unittest discover -s tests -v
 - [x] Scalar engine and automatic differentiation
 - [x] Neural networks, activations and optimizers
 - [x] Datasets, training and model persistence
-- [ ] Multidimensional tensors and matrix operations
+- [x] Multidimensional tensors and matrix operations
 - [ ] Tokenization and embeddings
 - [ ] Attention and transformer architecture
 - [ ] Generative language model
@@ -100,7 +117,7 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-Early experimental software, currently CPU-only and scalar-based. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption.
+Early experimental software, currently CPU-only, with tensors backed by individual Scalar objects rather than optimized array kernels. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption and currently target the scalar MLP API. Tensor slicing, empty dimensions, axis-specific reductions and batched matrix multiplication are not implemented yet.
 
 ## License
 
