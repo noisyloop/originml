@@ -228,3 +228,7 @@ class Tensor:
 
     def __repr__(self):
         return f"Tensor(shape={self.shape}, data={self.data})"
+
+    def gelu(self):
+        """Tanh approximation of Gaussian error linear unit."""
+        return 0.5*self*(1+(0.7978845608028654*(self+0.044715*self**3)).tanh())
