@@ -266,7 +266,7 @@ python -m unittest discover -s tests -v
 - [x] Transformer architecture
 - [x] Generative language model and local CLI
 - [x] Persistent memory and conversation context
-- [ ] Local interface
+- [x] Local interface
 
 ## Limitations
 
@@ -279,3 +279,13 @@ No license has been selected yet. Public visibility does not grant permission to
 ## Desktop application (Phase 12)
 
 Run `python -m originml.desktop` from the repository. Tkinter must be available in your Python installation (on some Linux distributions install the system python3-tk package). Train using local UTF-8 text files or load an existing model directory containing model.checkpoint.json and tokenizer.json. The desktop provides chat, session switching, history clearing, memory editing, identity and temperature/token controls. Training uses the CLI defaults except for epoch count; training output appears when the job finishes. Load the trained directory after training. Memory is stored in ~/.originml/memory.sqlite3. Operations run in a background thread, with a separate SQLite connection for inference. No network services are required. The GUI and full end-to-end workflow still require runtime verification. All twelve foundational phases have been implemented; this is an educational prototype, not a production chatbot.
+
+## OriginML Studio (Phase 13)
+
+For a basic browser chat interface, first train a model using the CLI, then run:
+
+```sh
+python -m originml.studio checkpoints/model
+```
+
+Open http://127.0.0.1:8765 in your browser. Use the sidebar to start or switch conversations and adjust temperature and response length. Studio shares the desktop application's local SQLite history. Select a model directory at launch; restart the server to change models. Stop with Ctrl+C. The server binds to loopback only and is intended for single-user local use, not network deployment. Responses are returned after generation completes. No external packages or web assets are required. Runtime browser verification is pending.
