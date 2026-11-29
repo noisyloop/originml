@@ -8,3 +8,5 @@ build/
 dist/
 *.checkpoint.json
 checkpoints/
+
+/tokenizer.json
