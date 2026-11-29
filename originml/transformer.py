@@ -82,3 +82,33 @@ class TransformerLM:
 
     def parameter_count(self):
         return len(self.parameters())
+
+    def generate(self, ids, max_new_tokens=50, temperature=1.0, top_k=None,
+                 top_p=1.0, repetition_penalty=1.0, seed=None):
+        from .generation import generate
+        return generate(self, ids, max_new_tokens, temperature, top_k,
+                        top_p, repetition_penalty, seed)
+
+    def save(self, path):
+        import json
+        from dataclasses import asdict
+        from pathlib import Path
+        Path(path).write_text(json.dumps({"format":1,"type":"transformer",
+            "config":asdict(self.config),"parameters":[p.data for p in self.parameters()]},
+            allow_nan=False),encoding="utf-8")
+
+    @classmethod
+    def load(cls,path):
+        import json
+        import math
+        from pathlib import Path
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        if payload.get("format") != 1 or payload.get("type") != "transformer":
+            raise ValueError("Invalid transformer checkpoint")
+        model = cls(TransformerConfig(**payload["config"]))
+        params, values = model.parameters(), payload["parameters"]
+        if len(params)!=len(values) or not all(type(v) in (int,float) and math.isfinite(v) for v in values):
+            raise ValueError("Invalid checkpoint parameters")
+        for p,v in zip(params,values):
+            p.data = float(v)
+        return model
