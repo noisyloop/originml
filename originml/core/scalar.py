@@ -95,3 +95,19 @@ class Scalar:
             self.grad += positive * out.grad
         out._backward = backward
         return out
+
+    def exp(self):
+        value = math.exp(self.data)
+        out = Scalar(value, (self,))
+        def backward():
+            self.grad += value * out.grad
+        out._backward = backward
+        return out
+
+    def log(self):
+        x = self.data
+        out = Scalar(math.log(x), (self,))
+        def backward():
+            self.grad += out.grad / x
+        out._backward = backward
+        return out
