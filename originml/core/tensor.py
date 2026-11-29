@@ -153,11 +153,45 @@ class Tensor:
     def tanh(self):
         return self._from(self.shape, (v.tanh() for v in self._values))
 
-    def sum(self):
-        return self._from((), [sum(self._values)])
+    def _axis(self, axis):
+        if not isinstance(axis, int) or not -self.ndim <= axis < self.ndim:
+            raise ValueError("Invalid axis")
+        return axis % self.ndim
 
-    def mean(self):
-        return self.sum()/self.size
+    def _reduce(self, axis, keepdims, fn):
+        if axis is None:
+            shape = (1,)*self.ndim if keepdims else ()
+            return self._from(shape, [fn(self._values)])
+        axis = self._axis(axis)
+        shape = self.shape[:axis]+self.shape[axis+1:]
+        values = []
+        for idx in _indices(shape):
+            values.append(fn([self._values[_offset(idx[:axis]+(j,)+idx[axis:], self.shape)]
+                              for j in range(self.shape[axis])]))
+        if keepdims:
+            shape = shape[:axis]+(1,)+shape[axis:]
+        return self._from(shape, values)
+
+    def sum(self, axis=None, keepdims=False):
+        return self._reduce(axis, keepdims, sum)
+
+    def mean(self, axis=None, keepdims=False):
+        return self._reduce(axis, keepdims, lambda v: sum(v)/len(v))
+
+    def exp(self):
+        return self._from(self.shape, (v.exp() for v in self._values))
+
+    def log(self):
+        return self._from(self.shape, (v.log() for v in self._values))
+
+    def log_softmax(self, axis=-1):
+        axis = self._axis(axis)
+        maximum = self._reduce(axis, True, lambda v: Scalar(max(x.data for x in v)))
+        shifted = self - maximum
+        return shifted - shifted.exp().sum(axis, True).log()
+
+    def softmax(self, axis=-1):
+        return self.log_softmax(axis).exp()
 
     def item(self):
         if self.size != 1:
@@ -178,13 +212,19 @@ class Tensor:
     def __matmul__(self, other):
         if not isinstance(other, Tensor):
             other = Tensor(other)
-        if self.ndim != 2 or other.ndim != 2 or self.shape[1] != other.shape[0]:
-            raise ValueError("Expected compatible rank-2 matrices")
-        m,k = self.shape
-        _,n = other.shape
-        return self._from((m,n), (
-            sum(self._values[i*k+p]*other._values[p*n+j] for p in range(k))
-            for i in range(m) for j in range(n)))
+        if self.ndim < 2 or other.ndim < 2 or self.shape[-1] != other.shape[-2]:
+            raise ValueError("Expected compatible matrices")
+        m,k = self.shape[-2:]
+        _,n = other.shape[-2:]
+        batch = _broadcast(self.shape[:-2], other.shape[:-2])
+        def at(t, idx, i, j):
+            dims = t.shape[:-2]
+            sub = idx[len(batch)-len(dims):]
+            sub = tuple(0 if d == 1 else v for v,d in zip(sub,dims))
+            return t._values[_offset(sub+(i,j), t.shape)]
+        return self._from(batch+(m,n), (
+            sum(at(self,idx,i,p)*at(other,idx,p,j) for p in range(k))
+            for idx in _indices(batch) for i in range(m) for j in range(n)))
 
     def __repr__(self):
         return f"Tensor(shape={self.shape}, data={self.data})"
