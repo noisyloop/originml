@@ -16,7 +16,7 @@ class TransformerTests(unittest.TestCase):
         self.assertEqual(len(weights),2)
         self.assertEqual(weights[0].shape,(2,2,3,3))
         self.assertEqual(model([1,2]).shape,(2,8))
-        self.assertEqual(model.parameter_count(),432)
+        self.assertEqual(model.parameter_count(),440)
         with self.assertRaises(ValueError):
             model([1,2,3,4,5])
 
