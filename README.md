@@ -187,7 +187,18 @@ optimizer.step()
 print(model.parameter_count())
 ```
 
-The decoder uses learned token and position embeddings, pre-normalized causal attention, residual connections, a GELU feed-forward network and final normalization. Inputs are a sequence or rectangular batch of integer token IDs. Outputs are vocabulary logits at every position. Optional return_weights exposes attention matrices for each block. The existing train_language function supports this model. Transformer-specific generation and persistence are planned for the next phase. Start with very small configurations because the scalar-backed engine is computationally expensive.
+The decoder uses learned token and position embeddings, pre-normalized causal attention, residual connections, a GELU feed-forward network and final normalization. Inputs are a sequence or rectangular batch of integer token IDs. Outputs are vocabulary logits at every position. Optional return_weights exposes attention matrices for each block. The existing train_language function supports this model. Transformer generation and JSON persistence are supported. Start with very small configurations because the scalar-backed engine is computationally expensive.
+
+## Local training and generation
+
+Create a small UTF-8 text file called corpus.txt, then run:
+
+```sh
+python -m originml train corpus.txt --epochs 3 --output checkpoints/model
+python -m originml generate checkpoints/model "hello" --max-new-tokens 20 --top-k 5
+```
+
+Training supports character (default), byte and BPE tokenizers. Use `python -m originml train --help` and `python -m originml generate --help` for settings. The output directory contains model.checkpoint.json and tokenizer.json; keep them together. Generation uses a rolling context window, greedy decoding at temperature zero, optional top-k/top-p sampling and repetition penalties. It recomputes attention for each new token. Training loss is reported each epoch. Checkpoints do not preserve optimizer state. Use tiny corpora and models initially; this is educational software, not a pretrained chatbot.
 
 ## Project structure
 
@@ -204,6 +215,8 @@ originml/
   language_model.py Bigram model and language training
   attention.py Scaled dot-product and multi-head attention
   transformer.py GPT-style decoder architecture
+  generation.py Autoregressive sampling
+  __main__.py Local training and inference CLI
   trainer.py   Training loops
   checkpoint.py Model persistence
 examples/      Runnable demonstrations
@@ -227,12 +240,12 @@ python -m unittest discover -s tests -v
 - [x] Embeddings and baseline bigram language model
 - [x] Attention mechanism
 - [x] Transformer architecture
-- [ ] Generative language model
+- [x] Generative language model and local CLI
 - [ ] Local interface and memory
 
 ## Limitations
 
-Early experimental software, currently CPU-only, with tensors backed by individual Scalar objects rather than optimized array kernels. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption and support the scalar MLP API and a separate BigramLM save/load API. Tensor slicing, empty dimensions, multi-axis reductions and rank-1 matrix multiplication are not implemented yet.
+Early experimental software, currently CPU-only, with tensors backed by individual Scalar objects rather than optimized array kernels. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption and support the scalar MLP API and separate BigramLM and TransformerLM save/load APIs. Tensor slicing, empty dimensions, multi-axis reductions and rank-1 matrix multiplication are not implemented yet.
 
 ## License
 
