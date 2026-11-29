@@ -289,3 +289,7 @@ python -m originml.studio checkpoints/model
 ```
 
 Open http://127.0.0.1:8765 in your browser. Use the sidebar to start or switch conversations and adjust temperature and response length. Studio shares the desktop application's local SQLite history. Select a model directory at launch; restart the server to change models. Stop with Ctrl+C. The server binds to loopback only and is intended for single-user local use, not network deployment. Responses are returned after generation completes. No external packages or web assets are required. Runtime browser verification is pending.
+
+### Custom instructions
+
+Enter instructions in the Studio sidebar and click Save instructions. Clear the field and save to disable them. Instructions are global across sessions, stored locally in SQLite, and used by the shared conversation engine (including desktop chat). The current prompt has first priority; instructions take priority over history, identity and retrieved memories when the complete instructions fit. Small context windows may omit instructions, and an untrained or non-instruction-tuned model may not follow them reliably. The field accepts up to 4000 characters, not a guarantee that they fit the model's token budget.
