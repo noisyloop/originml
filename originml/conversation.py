@@ -8,6 +8,12 @@ def build_context(store,tokenizer,session,prompt,token_budget,history_limit=10,m
     ids = tokenizer.encode(tail,bos=True)
     if len(ids)>token_budget:
         return ids[-token_budget:]
+    prefix = ""
+    instructions = store.get_setting("custom_instructions")
+    if instructions:
+        section = "Instructions: "+instructions+"\n"
+        if len(tokenizer.encode(section+tail,bos=True))<=token_budget:
+            prefix = section
     sections = []
     identity = store.get_setting("identity")
     if identity:
@@ -17,12 +23,11 @@ def build_context(store,tokenizer,session,prompt,token_budget,history_limit=10,m
     recent = []
     for message in reversed(store.history(session,history_limit)):
         recent.insert(0,message["role"].capitalize()+": "+message["content"]+"\n")
-        candidate = "".join(recent)+tail
+        candidate = prefix+"".join(recent)+tail
         if len(tokenizer.encode(candidate,bos=True))>token_budget:
             recent.pop(0)
             break
     body = "".join(recent)+tail
-    prefix = ""
     for section in sections:
         candidate = prefix+section+body
         if len(tokenizer.encode(candidate,bos=True))<=token_budget:
