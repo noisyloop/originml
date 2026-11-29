@@ -16,6 +16,9 @@ A lightweight, modular machine learning framework and local AI engine built from
 - JSON model parameter checkpoints
 - Linear regression and XOR examples
 
+- Character, UTF-8 byte and trainable byte-pair tokenizers
+- Next-token language datasets
+
 ## Getting started
 
 Requires Python 3.10 or newer. No third-party runtime dependencies.
@@ -27,6 +30,7 @@ python -m examples.basic_training
 python -m examples.xor
 python -m examples.train_checkpoint
 python -m examples.tensor_training
+python -m examples.tokenize
 ```
 
 Optional editable installation (requires setuptools):
@@ -100,6 +104,25 @@ print(logits.softmax().data)
 
 Reductions accept an integer axis (including negative axes) and optional keepdims. Cross-entropy expects integer class IDs in a flat sequence matching the leading dimensions of the logits. Linear and LayerNorm expose scalar parameters compatible with SGD and Adam.
 
+## Tokenization
+
+```python
+from originml.tokenizer import BPETokenizer
+from originml.language_data import LanguageDataset
+
+corpus = ["hello world", "hello there", "hello world"]
+tokenizer = BPETokenizer.train(corpus, vocab_size=280)
+ids = tokenizer.encode("hello world", bos=True, eos=True)
+print(ids)
+print(tokenizer.decode(ids))
+tokenizer.save("tokenizer.json")
+tokenizer = BPETokenizer.load("tokenizer.json")
+dataset = LanguageDataset(corpus, tokenizer, context_length=2)
+print(dataset[0])
+```
+
+ByteTokenizer supports all UTF-8 text without training. CharacterTokenizer learns characters and uses UNK for unseen characters. BPE learns deterministic byte merges over whole documents, without pre-tokenization. Its actual vocabulary can be smaller than the requested maximum. Special IDs are PAD=0, BOS=1, EOS=2, UNK=3. LanguageDataset creates full shifted windows within each document; short documents may be skipped. It is compatible with DataLoader.
+
 ## Project structure
 
 ```text
@@ -110,6 +133,8 @@ originml/
   loss.py      Loss functions
   optim.py     Optimizers
   data.py      Datasets and batching
+  tokenizer.py Character, byte and BPE tokenizers
+  language_data.py Next-token training windows
   trainer.py   Training loops
   checkpoint.py Model persistence
 examples/      Runnable demonstrations
@@ -129,7 +154,8 @@ python -m unittest discover -s tests -v
 - [x] Datasets, training and model persistence
 - [x] Multidimensional tensors and matrix operations
 - [x] Advanced tensor operations and layers
-- [ ] Tokenization and embeddings
+- [x] Tokenization and language datasets
+- [ ] Embeddings
 - [ ] Attention and transformer architecture
 - [ ] Generative language model
 - [ ] Local interface and memory
