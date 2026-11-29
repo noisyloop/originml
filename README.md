@@ -18,6 +18,8 @@ A lightweight, modular machine learning framework and local AI engine built from
 
 - Character, UTF-8 byte and trainable byte-pair tokenizers
 - Next-token language datasets
+- Trainable token and positional embeddings
+- Bigram language model, text sampling and JSON model persistence
 
 ## Getting started
 
@@ -31,6 +33,7 @@ python -m examples.xor
 python -m examples.train_checkpoint
 python -m examples.tensor_training
 python -m examples.tokenize
+python -m examples.bigram
 ```
 
 Optional editable installation (requires setuptools):
@@ -123,6 +126,29 @@ print(dataset[0])
 
 ByteTokenizer supports all UTF-8 text without training. CharacterTokenizer learns characters and uses UNK for unseen characters. BPE learns deterministic byte merges over whole documents, without pre-tokenization. Its actual vocabulary can be smaller than the requested maximum. Special IDs are PAD=0, BOS=1, EOS=2, UNK=3. LanguageDataset creates full shifted windows within each document; short documents may be skipped. It is compatible with DataLoader.
 
+## First language model
+
+```python
+from originml.tokenizer import CharacterTokenizer
+from originml.language_data import LanguageDataset
+from originml.data import DataLoader
+from originml.language_model import BigramLM, train_language
+from originml.optim import Adam
+
+corpus = ["hello world", "hello there", "hello world"]
+tokenizer = CharacterTokenizer.train(corpus)
+model = BigramLM(tokenizer.vocab_size, dimensions=8, seed=42)
+loader = DataLoader(LanguageDataset(corpus, tokenizer, 4), batch_size=8)
+history = train_language(model, loader, Adam(model.parameters(), lr=0.03), epochs=30)
+ids = model.generate(tokenizer.encode("h", bos=True), max_new_tokens=30, top_k=3, seed=42)
+print(tokenizer.decode(ids))
+model.save("bigram.checkpoint.json")
+tokenizer.save("tokenizer.json")
+model = BigramLM.load("bigram.checkpoint.json")
+```
+
+Embedding gathers shared trainable scalar nodes, so repeated token IDs accumulate gradients. PositionalEmbedding provides learned position vectors for future attention layers. BigramLM uses only the latest token for each prediction; it does not yet use positional embeddings or attention. Generation supports greedy decoding (temperature=0), temperature sampling, top-k and EOS stopping. Always use the same tokenizer vocabulary when restoring a model. Model files do not contain optimizer state.
+
 ## Project structure
 
 ```text
@@ -135,6 +161,7 @@ originml/
   data.py      Datasets and batching
   tokenizer.py Character, byte and BPE tokenizers
   language_data.py Next-token training windows
+  language_model.py Bigram model and language training
   trainer.py   Training loops
   checkpoint.py Model persistence
 examples/      Runnable demonstrations
@@ -155,14 +182,14 @@ python -m unittest discover -s tests -v
 - [x] Multidimensional tensors and matrix operations
 - [x] Advanced tensor operations and layers
 - [x] Tokenization and language datasets
-- [ ] Embeddings
+- [x] Embeddings and baseline bigram language model
 - [ ] Attention and transformer architecture
 - [ ] Generative language model
 - [ ] Local interface and memory
 
 ## Limitations
 
-Early experimental software, currently CPU-only, with tensors backed by individual Scalar objects rather than optimized array kernels. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption and currently target the scalar MLP API. Tensor slicing, empty dimensions, multi-axis reductions and rank-1 matrix multiplication are not implemented yet.
+Early experimental software, currently CPU-only, with tensors backed by individual Scalar objects rather than optimized array kernels. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption and support the scalar MLP API and a separate BigramLM save/load API. Tensor slicing, empty dimensions, multi-axis reductions and rank-1 matrix multiplication are not implemented yet.
 
 ## License
 
