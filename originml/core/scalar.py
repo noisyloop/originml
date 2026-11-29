@@ -1,3 +1,5 @@
+import math
+
 class Scalar:
     """Scalar value with reverse-mode automatic differentiation."""
     def __init__(self, data, parents=()):
@@ -77,3 +79,19 @@ class Scalar:
 
     def __repr__(self):
         return f"Scalar(data={self.data}, grad={self.grad})"
+
+    def tanh(self):
+        t = math.tanh(self.data)
+        out = Scalar(t, (self,))
+        def backward():
+            self.grad += (1 - t*t) * out.grad
+        out._backward = backward
+        return out
+
+    def relu(self):
+        positive = self.data > 0
+        out = Scalar(max(0.0, self.data), (self,))
+        def backward():
+            self.grad += positive * out.grad
+        out._backward = backward
+        return out
