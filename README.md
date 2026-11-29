@@ -7,7 +7,8 @@ A lightweight, modular machine learning framework and local AI engine built from
 ## Current features
 
 - Scalar and multidimensional tensor reverse-mode automatic differentiation
-- Broadcasting, reshape, transpose, reductions and rank-2 matrix multiplication
+- Broadcasting, reshape, transpose, axis reductions and broadcasted batched matrix multiplication
+- Stable softmax, log-softmax, cross-entropy, tensor Linear and LayerNorm
 - Neurons, dense layers and multilayer perceptrons
 - Tanh and ReLU activations
 - Mean squared error, SGD and Adam
@@ -81,7 +82,23 @@ print(c.data)  # [[17.0], [39.0]]
 print(b.grad)  # [[4.0], [6.0]]
 ```
 
-Tensors support arbitrary positive-dimensional shapes, integer indexing, broadcasting, elementwise arithmetic, reshape, transpose, ReLU, Tanh, sum and mean. Matrix multiplication currently supports rank-2 inputs only. Tensor parameters can be passed to SGD or Adam via `parameters()`. Reshape and indexing share scalar nodes. For non-scalar backward passes, supply an explicit gradient of matching shape.
+Tensors support arbitrary positive-dimensional shapes, integer indexing, broadcasting, elementwise arithmetic, reshape, transpose, ReLU, Tanh, sum and mean. Matrix multiplication supports rank-2 and higher inputs with broadcastable batch dimensions. Tensor parameters can be passed to SGD or Adam via `parameters()`. Reshape and indexing share scalar nodes. For non-scalar backward passes, supply an explicit gradient of matching shape.
+
+## Advanced tensor layers
+
+```python
+from originml import Tensor
+from originml.tensor_nn import Linear, LayerNorm
+from originml.loss import cross_entropy
+
+layer = Linear(3, 2)
+logits = layer(Tensor([[1, 2, 3]]))
+loss = cross_entropy(logits, [1])
+loss.backward()
+print(logits.softmax().data)
+```
+
+Reductions accept an integer axis (including negative axes) and optional keepdims. Cross-entropy expects integer class IDs in a flat sequence matching the leading dimensions of the logits. Linear and LayerNorm expose scalar parameters compatible with SGD and Adam.
 
 ## Project structure
 
@@ -89,6 +106,7 @@ Tensors support arbitrary positive-dimensional shapes, integer indexing, broadca
 originml/
   core/        Scalar and tensor arithmetic and autograd
   nn.py        Neural networks
+  tensor_nn.py Tensor layers and initialization
   loss.py      Loss functions
   optim.py     Optimizers
   data.py      Datasets and batching
@@ -110,6 +128,7 @@ python -m unittest discover -s tests -v
 - [x] Neural networks, activations and optimizers
 - [x] Datasets, training and model persistence
 - [x] Multidimensional tensors and matrix operations
+- [x] Advanced tensor operations and layers
 - [ ] Tokenization and embeddings
 - [ ] Attention and transformer architecture
 - [ ] Generative language model
@@ -117,7 +136,7 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-Early experimental software, currently CPU-only, with tensors backed by individual Scalar objects rather than optimized array kernels. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption and currently target the scalar MLP API. Tensor slicing, empty dimensions, axis-specific reductions and batched matrix multiplication are not implemented yet.
+Early experimental software, currently CPU-only, with tensors backed by individual Scalar objects rather than optimized array kernels. Not a production ML framework or a conversational AI yet. Backward passes reset gradients in the current graph. Checkpoints do not support exact training resumption and currently target the scalar MLP API. Tensor slicing, empty dimensions, multi-axis reductions and rank-1 matrix multiplication are not implemented yet.
 
 ## License
 
