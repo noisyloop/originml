@@ -20,6 +20,7 @@ A lightweight, modular machine learning framework and local AI engine built from
 - Next-token language datasets
 - Trainable token and positional embeddings
 - Scaled dot-product attention and causal multi-head self-attention
+- Configurable GPT-style decoder-only transformer with GELU and residual connections
 - Bigram language model, text sampling and JSON model persistence
 
 ## Getting started
@@ -36,6 +37,7 @@ python -m examples.tensor_training
 python -m examples.tokenize
 python -m examples.bigram
 python -m examples.attention_demo
+python -m examples.transformer_demo
 ```
 
 Optional editable installation (requires setuptools):
@@ -167,6 +169,26 @@ output.sum().backward()
 
 Attention supports unbatched (time, features) and batched (batch, time, features) inputs. Causal masking is enabled by default and assigns exactly zero probability to future positions. Returned weights have shape (heads, time, time) or (batch, heads, time, time). The lower-level scaled_dot_product_attention function also supports noncausal attention with compatible query, key and value tensors. Padding masks and KV caching are not implemented yet.
 
+## Transformer
+
+```python
+from originml.transformer import TransformerConfig, TransformerLM
+from originml.loss import cross_entropy
+from originml.optim import Adam
+
+config = TransformerConfig(vocab_size=8, context_length=4,
+                           dimensions=8, heads=2, layers=1)
+model = TransformerLM(config, seed=42)
+optimizer = Adam(model.parameters(), lr=0.01)
+optimizer.zero_grad()
+loss = cross_entropy(model([[1,4,5]]), [4,5,2])
+loss.backward()
+optimizer.step()
+print(model.parameter_count())
+```
+
+The decoder uses learned token and position embeddings, pre-normalized causal attention, residual connections, a GELU feed-forward network and final normalization. Inputs are a sequence or rectangular batch of integer token IDs. Outputs are vocabulary logits at every position. Optional return_weights exposes attention matrices for each block. The existing train_language function supports this model. Transformer-specific generation and persistence are planned for the next phase. Start with very small configurations because the scalar-backed engine is computationally expensive.
+
 ## Project structure
 
 ```text
@@ -181,6 +203,7 @@ originml/
   language_data.py Next-token training windows
   language_model.py Bigram model and language training
   attention.py Scaled dot-product and multi-head attention
+  transformer.py GPT-style decoder architecture
   trainer.py   Training loops
   checkpoint.py Model persistence
 examples/      Runnable demonstrations
@@ -203,7 +226,7 @@ python -m unittest discover -s tests -v
 - [x] Tokenization and language datasets
 - [x] Embeddings and baseline bigram language model
 - [x] Attention mechanism
-- [ ] Transformer architecture
+- [x] Transformer architecture
 - [ ] Generative language model
 - [ ] Local interface and memory
 
