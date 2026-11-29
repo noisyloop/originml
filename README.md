@@ -23,6 +23,8 @@ A lightweight, modular machine learning framework and local AI engine built from
 - Configurable GPT-style decoder-only transformer with GELU and residual connections
 - Bigram language model, text sampling and JSON model persistence
 
+- Local SQLite memory, conversation history and token-budgeted retrieval
+
 ## Getting started
 
 Requires Python 3.10 or newer. No third-party runtime dependencies.
@@ -38,6 +40,7 @@ python -m examples.tokenize
 python -m examples.bigram
 python -m examples.attention_demo
 python -m examples.transformer_demo
+python -m examples.memory_demo
 ```
 
 Optional editable installation (requires setuptools):
@@ -200,6 +203,25 @@ python -m originml generate checkpoints/model "hello" --max-new-tokens 20 --top-
 
 Training supports character (default), byte and BPE tokenizers. Use `python -m originml train --help` and `python -m originml generate --help` for settings. The output directory contains model.checkpoint.json and tokenizer.json; keep them together. Generation uses a rolling context window, greedy decoding at temperature zero, optional top-k/top-p sampling and repetition penalties. It recomputes attention for each new token. Training loss is reported each epoch. Checkpoints do not preserve optimizer state. Use tiny corpora and models initially; this is educational software, not a pretrained chatbot.
 
+## Persistent memory
+
+```python
+from originml.memory import MemoryStore
+from originml.conversation import Conversation
+
+with MemoryStore("memory.sqlite3") as store:
+    store.set_setting("identity", "Origin, a local AI")
+    memory_id = store.remember("The project uses Python.")
+    print(store.search("Python"))
+    store.edit(memory_id, "The project uses pure Python.")
+    store.forget(memory_id)
+    # With an already trained model and matching tokenizer:
+    # chat = Conversation(model, tokenizer, store, session="default")
+    # print(chat.reply("What language does the project use?"))
+```
+
+Memories are explicitly saved, searched by overlapping case-folded words and ranked by overlap then recency. Conversation history is isolated by session; memories and settings are shared within a database. Context construction prioritizes the latest prompt and recent history, adding identity and matching memories only when they fit. Tiny context windows may omit all memories or truncate the prompt. Conversation formatting requires a suitably trained model; retrieval does not guarantee accurate answers. The SQLite database is local but not encrypted. Deleting records is not secure erasure. No automatic fact extraction is performed.
+
 ## Project structure
 
 ```text
@@ -216,6 +238,8 @@ originml/
   attention.py Scaled dot-product and multi-head attention
   transformer.py GPT-style decoder architecture
   generation.py Autoregressive sampling
+  memory.py    SQLite memory and history
+  conversation.py Context construction and conversation API
   __main__.py Local training and inference CLI
   trainer.py   Training loops
   checkpoint.py Model persistence
@@ -241,7 +265,8 @@ python -m unittest discover -s tests -v
 - [x] Attention mechanism
 - [x] Transformer architecture
 - [x] Generative language model and local CLI
-- [ ] Local interface and memory
+- [x] Persistent memory and conversation context
+- [ ] Local interface
 
 ## Limitations
 
