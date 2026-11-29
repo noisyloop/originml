@@ -50,6 +50,18 @@ class MemoryTests(unittest.TestCase):
             self.assertNotIn("Cats",text)
             self.assertLessEqual(len(build_context(store,t,"a","Python",8)),8)
 
+    def test_custom_instructions(self):
+        t = ByteTokenizer()
+        with MemoryStore(":memory:") as store:
+            store.set_setting("custom_instructions","Be brief.")
+            store.append("a","user","x"*200)
+            ids = build_context(store,t,"a","Hello",64)
+            self.assertIn("Instructions: Be brief.",t.decode(ids))
+            self.assertIn("User: Hello",t.decode(ids))
+            self.assertLessEqual(len(ids),64)
+            store.set_setting("custom_instructions","")
+            self.assertNotIn("Instructions:",t.decode(build_context(store,t,"a","Hello",64)))
+
     def test_reply(self):
         t = ByteTokenizer()
         class Model:
