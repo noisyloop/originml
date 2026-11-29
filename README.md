@@ -19,6 +19,7 @@ A lightweight, modular machine learning framework and local AI engine built from
 - Character, UTF-8 byte and trainable byte-pair tokenizers
 - Next-token language datasets
 - Trainable token and positional embeddings
+- Scaled dot-product attention and causal multi-head self-attention
 - Bigram language model, text sampling and JSON model persistence
 
 ## Getting started
@@ -34,6 +35,7 @@ python -m examples.train_checkpoint
 python -m examples.tensor_training
 python -m examples.tokenize
 python -m examples.bigram
+python -m examples.attention_demo
 ```
 
 Optional editable installation (requires setuptools):
@@ -149,6 +151,22 @@ model = BigramLM.load("bigram.checkpoint.json")
 
 Embedding gathers shared trainable scalar nodes, so repeated token IDs accumulate gradients. PositionalEmbedding provides learned position vectors for future attention layers. BigramLM uses only the latest token for each prediction; it does not yet use positional embeddings or attention. Generation supports greedy decoding (temperature=0), temperature sampling, top-k and EOS stopping. Always use the same tokenizer vocabulary when restoring a model. Model files do not contain optimizer state.
 
+## Attention
+
+```python
+from originml import Tensor
+from originml.attention import MultiHeadAttention
+
+attention = MultiHeadAttention(dimensions=4, heads=2)
+x = Tensor([[1,2,3,4], [4,3,2,1]])
+output, weights = attention(x, return_weights=True)
+print(output.shape)  # (2, 4)
+print(weights.shape) # (2, 2, 2)
+output.sum().backward()
+```
+
+Attention supports unbatched (time, features) and batched (batch, time, features) inputs. Causal masking is enabled by default and assigns exactly zero probability to future positions. Returned weights have shape (heads, time, time) or (batch, heads, time, time). The lower-level scaled_dot_product_attention function also supports noncausal attention with compatible query, key and value tensors. Padding masks and KV caching are not implemented yet.
+
 ## Project structure
 
 ```text
@@ -162,6 +180,7 @@ originml/
   tokenizer.py Character, byte and BPE tokenizers
   language_data.py Next-token training windows
   language_model.py Bigram model and language training
+  attention.py Scaled dot-product and multi-head attention
   trainer.py   Training loops
   checkpoint.py Model persistence
 examples/      Runnable demonstrations
@@ -183,7 +202,8 @@ python -m unittest discover -s tests -v
 - [x] Advanced tensor operations and layers
 - [x] Tokenization and language datasets
 - [x] Embeddings and baseline bigram language model
-- [ ] Attention and transformer architecture
+- [x] Attention mechanism
+- [ ] Transformer architecture
 - [ ] Generative language model
 - [ ] Local interface and memory
 
