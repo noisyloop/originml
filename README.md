@@ -275,3 +275,7 @@ Early experimental software, currently CPU-only, with tensors backed by individu
 ## License
 
 No license has been selected yet. Public visibility does not grant permission to redistribute or modify this project.
+
+## Desktop application (Phase 12)
+
+Run `python -m originml.desktop` from the repository. Tkinter must be available in your Python installation (on some Linux distributions install the system python3-tk package). Train using local UTF-8 text files or load an existing model directory containing model.checkpoint.json and tokenizer.json. The desktop provides chat, session switching, history clearing, memory editing, identity and temperature/token controls. Training uses the CLI defaults except for epoch count; training output appears when the job finishes. Load the trained directory after training. Memory is stored in ~/.originml/memory.sqlite3. Operations run in a background thread, with a separate SQLite connection for inference. No network services are required. The GUI and full end-to-end workflow still require runtime verification. All twelve foundational phases have been implemented; this is an educational prototype, not a production chatbot.
